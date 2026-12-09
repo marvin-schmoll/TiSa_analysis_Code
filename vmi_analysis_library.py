@@ -1251,7 +1251,7 @@ class RABBITT_scan(AxisHelper):
             this will be used as axis limit in all plots'''
 
         if limit is None:
-            self.max_energy = float(np.max(self.energies))
+            self.max_energy = float(np.nanmax(self.energies))
         else:
             self.max_energy = float(limit)
         assert isinstance(self.max_energy, float), "energy limit has to be float"
@@ -1322,7 +1322,7 @@ class RABBITT_scan(AxisHelper):
     
         # plot just one oscillation
         if len(np.shape(oscillation)) == 1:
-            plt.plot(x_axis, oscillation/np.max(np.abs(oscillation)), 'x-', color='b')
+            plt.plot(x_axis, oscillation/np.nanmax(np.abs(oscillation)), 'x-', color='b')
     
         plt.xlabel(x_label)
         plt.xlim([x_axis[0], x_axis[-1]])
@@ -1369,10 +1369,12 @@ class RABBITT_scan(AxisHelper):
         No interpolation between datapointsis used to show the real resolution.
 
         """
-
+        
         x_axis, x_label, _ = self._phase_axis(delay_unit)
         y_axis, y_label, _ = self._energy_axis(energy_unit)
         _, ax = plt.subplots(num=fig_number, clear=True, figsize=figsize)
+        if clim is None:
+            clim = (np.nanmin(data_2D), np.nanmax(data_2D))
 
         # works with nonuniform x-axis
         im = matplotlib.image.NonUniformImage(ax, interpolation='nearest', cmap=cmap, clim=clim)
@@ -1383,16 +1385,10 @@ class RABBITT_scan(AxisHelper):
             ax.set_ylim(self.min_energy, self.max_energy)
         else:
             ax.set_ylim(y_axis[0], y_axis[-1])
-        ima = matplotlib.image.AxesImage(ax)
-        if clim is None:
-            ima.set_clim(np.min(data_2D), np.max(data_2D))
-        else:
-            ima.set_clim(clim)
-        ima.set_cmap(cmap)
-        plt.colorbar(mappable=ima, pad = .01, shrink = .81, aspect = 40).set_label(clabel)
 
-        plt.xlabel(x_label)
-        plt.ylabel(y_label)
+        plt.colorbar(mappable=im, ax=ax, pad=.01, shrink=.81, aspect=40).set_label(clabel)
+        ax.set_xlabel(x_label) 
+        ax.set_ylabel(y_label)
         
         if saving is True or saving == "pdf":
             plt.savefig('trace.pdf')
